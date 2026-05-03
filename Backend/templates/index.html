@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>AI Financial Platform</title>
+
+    <link href="https://fonts.googleapis.com/css2?family=Poppins&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+
+<body>
+
+<button onclick="toggleTheme()" style="position:absolute; top:20px; right:20px;">
+    🌙 Toggle Mode
+</button>
+
+<h2 style="text-align:center;">💡 AI Smart Financial Inclusion Platform</h2>
+
+<div class="container">
+
+    <h1>💰 Loan Checker</h1>
+
+    <input type="number" id="income" placeholder="Monthly Income">
+    <input type="number" id="expenses" placeholder="Monthly Expenses">
+
+    <button onclick="checkLoan()">Check Eligibility</button>
+
+    <div class="loader" id="loader"></div>
+
+    <h2 id="result"></h2>
+    <p id="risk"></p>
+
+    <canvas id="financeChart"></canvas>
+
+    <hr>
+
+    <h3>💬 Financial Assistant</h3>
+
+    <input type="text" id="chatInput" placeholder="Ask something...">
+    <button onclick="sendMessage()">Ask</button>
+
+    <div class="loader" id="chatLoader"></div>
+
+    <p id="chatResponse"></p>
+
+    <hr>
+
+    <h3>🚨 Fraud Detection</h3>
+
+    <input type="number" id="amount" placeholder="Transaction Amount">
+    <input type="text" id="location" placeholder="Location (home/other)">
+    <input type="number" id="time" placeholder="Hour (0-23)">
+
+    <button onclick="checkFraud()">Check Transaction</button>
+
+    <p id="fraudResult"></p>
+
+</div>
+
+<footer>
+    🚀 Developed by Tech Titans
+</footer>
+
+</body>
+
+<script>
+
+let chart;
+
+// Theme
+function toggleTheme() {
+    document.body.classList.toggle("light-mode");
+}
+
+// Loan + Chart
+async function checkLoan() {
+    let income = document.getElementById("income").value;
+    let expenses = document.getElementById("expenses").value;
+
+    if (!income || !expenses) {
+        document.getElementById("result").innerText = "Enter all values!";
+        return;
+    }
+
+    document.getElementById("loader").style.display = "block";
+
+    let response = await fetch('/predict', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ income, expenses })
+    });
+
+    let data = await response.json();
+
+    document.getElementById("loader").style.display = "none";
+
+    document.getElementById("result").innerHTML =
+        "<b>" + data.result + "</b><br>" + data.advice;
+
+    document.getElementById("risk").innerText = "Risk Level: " + data.risk;
+
+    let ctx = document.getElementById('financeChart').getContext('2d');
+
+    if (chart) chart.destroy();
+
+    chart = new Chart(ctx, {
+        type: 'bar',
+        data: {
+            labels: ['Income', 'Expenses'],
+            datasets: [{
+                label: 'Financial Data',
+                data: [income, expenses]
+            }]
+        }
+    });
+}
+
+// Chatbot
+async function sendMessage() {
+    let msg = document.getElementById("chatInput").value;
+
+    document.getElementById("chatLoader").style.display = "block";
+
+    let response = await fetch('/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ message: msg })
+    });
+
+    let data = await response.json();
+
+    document.getElementById("chatLoader").style.display = "none";
+
+    document.getElementById("chatResponse").innerText = data.reply;
+}
+
+// Fraud Detection
+async function checkFraud() {
+    let amount = document.getElementById("amount").value;
+    let location = document.getElementById("location").value;
+    let time = document.getElementById("time").value;
+
+    let response = await fetch('/fraud', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ amount, location, time })
+    });
+
+    let data = await response.json();
+
+    document.getElementById("fraudResult").innerText =
+        data.result + " (Risk Score: " + data.risk + ")";
+}
+
+</script>
+
+</html>
